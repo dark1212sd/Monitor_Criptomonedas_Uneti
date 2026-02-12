@@ -1,27 +1,80 @@
-<div class="min-h-screen bg-gray-900 p-8 text-white font-sans">
-  <header class="mb-10 text-center">
-    <h1 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400 mb-4">
-      Crypto Monitor Real-Time
-    </h1>
+<div class="min-h-screen bg-slate-50 p-6 md:p-12 font-sans relative overflow-x-hidden text-slate-800">
 
-    <div class="flex justify-center gap-4 items-center">
-      <label class="text-gray-300">Alerta de precio (Umbral):</label>
-      <input
-        type="number"
-        [ngModel]="alertThreshold()"
-        (ngModelChange)="alertThreshold.set($event)"
-        class="px-4 py-2 rounded-lg bg-gray-800 border border-gray-600 focus:border-blue-500 outline-none text-white"
-        placeholder="Ej. 40000"
-      >
+  <div class="fixed bottom-6 right-6 z-40 bg-white border border-slate-100 px-6 py-4 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] flex items-center gap-5 animate-fade-in transform hover:-translate-y-1 transition-transform">
+    <div>
+      <div class="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Saldo Disponible</div>
+      <div class="text-2xl font-extrabold text-slate-800">$ {{ wallet.balance() | number:'1.2-2' }}</div>
+    </div>
+    <div class="h-10 w-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-600">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+      </svg>
+    </div>
+  </div>
+
+  <div class="absolute top-6 right-6 flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200 shadow-sm">
+    <div class="w-2.5 h-2.5 rounded-full transition-colors duration-500"
+         [ngClass]="{
+        'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.4)]': connectionStatus() === 'CONNECTED',
+        'bg-red-500': connectionStatus() === 'DISCONNECTED',
+        'bg-yellow-500 animate-pulse': connectionStatus() === 'RECONNECTING'
+      }"
+    ></div>
+    <span class="text-xs font-bold text-slate-600 tracking-wide">{{ connectionStatus() }}</span>
+  </div>
+
+  <header class="mb-12 text-center mt-4">
+    <h1 class="text-5xl md:text-6xl font-black text-slate-900 mb-3 tracking-tight">
+      Crypto<span class="text-blue-600">Exchange</span>
+    </h1>
+    <p class="text-slate-500 mb-8 font-medium">Monitor de mercado y simulador de trading en tiempo real</p>
+
+    <div class="flex flex-col md:flex-row justify-center gap-4 items-center w-full max-w-3xl mx-auto bg-white p-2 rounded-2xl shadow-lg border border-slate-100">
+      <div class="relative w-full md:flex-1">
+        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+        <input type="text" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"
+               class="w-full pl-11 pr-4 py-3 rounded-xl bg-transparent focus:bg-slate-50 outline-none text-slate-800 placeholder-slate-400 transition-colors font-medium"
+               placeholder="Buscar Bitcoin, Ethereum...">
+      </div>
+
+      <div class="h-8 w-px bg-slate-200 hidden md:block"></div>
+
+      <div class="flex items-center gap-3 w-full md:w-auto px-4">
+        <span class="text-sm font-bold text-slate-400 whitespace-nowrap">ALERTA SI SUPERA:</span>
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+          <input type="number" [ngModel]="alertThreshold()" (ngModelChange)="alertThreshold.set($event)"
+                 class="w-full md:w-32 pl-7 pr-4 py-2 rounded-lg bg-slate-50 border border-slate-200 focus:border-blue-500 outline-none text-slate-800 font-bold"
+                 placeholder="0">
+        </div>
+      </div>
     </div>
   </header>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-[1600px] mx-auto pb-24">
     @for (asset of filteredAssets(); track asset.id) {
-      <app-asset-card
-        [asset]="asset"
-        [threshold]="alertThreshold()"
-      />
+      <div (click)="selectAsset(asset)" class="cursor-pointer transform hover:-translate-y-2 transition-transform duration-300">
+        <app-asset-card
+          [asset]="asset"
+          [threshold]="alertThreshold()"
+        />
+      </div>
     }
   </div>
+
+  @if (filteredAssets().length === 0) {
+    <div class="text-center py-20 opacity-50">
+      <p class="text-2xl font-bold text-slate-300">No se encontraron resultados</p>
+    </div>
+  }
+
+  @if (selectedAsset()) {
+    <app-coin-detail
+      [asset]="selectedAsset()!"
+      (close)="selectedAsset.set(null)"
+    />
+  }
+
 </div>

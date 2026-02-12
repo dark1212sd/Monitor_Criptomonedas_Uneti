@@ -1,24 +1,42 @@
 import { Component, computed, signal, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { CryptoService } from './crypto';
-import { AssetCardComponent } from './asset-card/asset-card';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { CryptoService, CryptoAsset } from './crypto';
+import { AssetCardComponent } from './asset-card/asset-card';
+import { CoinDetailComponent } from './coin-detail/coin-detail'; // 👈 CORREGIDO (sin .component)
+import { WalletService } from './wallet'; // 👈 CORREGIDO (sin .service)
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, AssetCardComponent, FormsModule],
+  imports: [RouterOutlet, AssetCardComponent, CoinDetailComponent, FormsModule, CommonModule], // Agregar CoinDetailComponent
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-// CAMBIO IMPORTANTE: Renombramos la clase de 'AppComponent' a 'App'
-// para que coincida con lo que espera tu main.ts
 export class App {
   private cryptoService = inject(CryptoService);
+  wallet = inject(WalletService); // Inyectamos Wallet para mostrar saldo global
 
+  connectionStatus = this.cryptoService.connectionStatus;
   alertThreshold = signal<number>(0);
+  searchTerm = signal<string>('');
+
+  // SEÑAL PARA LA MONEDA SELECCIONADA (Controla el Modal)
+  selectedAsset = signal<CryptoAsset | null>(null);
 
   filteredAssets = computed(() => {
-    return this.cryptoService.assets();
+    const assets = this.cryptoService.assets();
+    const term = this.searchTerm().toLowerCase();
+    if (!term) return assets;
+    return assets.filter(asset =>
+      asset.name.toLowerCase().includes(term) ||
+      asset.id.toLowerCase().includes(term)
+    );
   });
+
+  // Método para abrir el modal
+  selectAsset(asset: CryptoAsset) {
+    this.selectedAsset.set(asset);
+  }
 }
